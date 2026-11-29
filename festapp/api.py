@@ -44,6 +44,8 @@ def route(service, method, path, body):
             order = service.buy(body["buyer"], body["event"], body["quantity"],
                                 body["idempotency_key"])
             return 201, order
+        if method == "POST" and parts[:2] == ["api", "orders"] and parts[3:] == ["refund"]:
+            return 200, service.refund(parts[2])
         return 404, {"error": "NotFound"}
     except KeyError as missing:
         return 400, {"error": "MissingField", "field": str(missing).strip("'")}
