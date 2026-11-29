@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fest tickets</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Fest tickets</h1>
+    <p>Buyer: <select id="buyer"><option>asha</option><option>ben</option></select>
+       Balance: <strong id="balance">-</strong></p>
+    <p>Event <select id="event"></select>
+       Tickets <input id="quantity" type="number" min="1" max="4" value="1"></p>
+    <button id="quote">Get price</button>
+    <p id="offer" hidden>Total <strong id="total"></strong> (includes fee <span id="fee"></span>),
+       <strong id="seats"></strong> seats left</p>
+    <button id="pay" disabled>Pay</button>
+    <p id="message" role="status"></p>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+openapi: 3.1.0
+info: {title: Fest tickets, version: "1.0"}
+paths:
+  /api/events:
+    get:
+      responses:
+        "200": {description: Events and seats left, content: {application/json: {schema: {type: object, required: [events], properties: {events: {type: array, items: {$ref: "#/components/schemas/Event"}}}}}}}
+  /api/accounts/{name}:
+    get:
+      parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {description: Balance, content: {application/json: {schema: {$ref: "#/components/schemas/Account"}}}}
+        "404": {description: Unknown account}
+  /api/quotes:
+    post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/Choice"}}}}
+      responses:
+        "200": {description: Price, content: {application/json: {schema: {$ref: "#/components/schemas/Quote"}}}}
+        "400": {description: Missing field, unknown event or invalid quantity}
+  /api/orders:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: "#/components/schemas/Choice"}
+                - {type: object, required: [buyer, idempotency_key], properties: {buyer: {type: string}, idempotency_key: {type: string}}}
+      responses:
+        "201": {description: Bought, or already bought with this key, content: {application/json: {schema: {$ref: "#/components/schemas/Order"}}}}
+        "400": {description: Missing field, unknown event or invalid quantity}
+        "404": {description: Unknown account}
+        "409": {description: Not enough money, sold out, or key reused for a different order}
+components:
+  schemas:
+    Account: {type: object, required: [name, balance], properties: {name: {type: string}, balance: {type: integer, minimum: 0}}}
+    Event: {type: object, required: [name, price, seats_left], properties: {name: {type: string}, price: {type: integer, minimum: 1}, seats_left: {type: integer, minimum: 0}}}
+    Choice: {type: object, required: [event, quantity], properties: {event: {type: string}, quantity: {type: integer, minimum: 1, maximum: 4}}}
+    Quote: {type: object, required: [event, quantity, subtotal, fee, total, seats_left], properties: {event: {type: string}, quantity: {type: integer, minimum: 1, maximum: 4}, subtotal: {type: integer, minimum: 1}, fee: {type: integer, minimum: 0}, total: {type: integer, minimum: 1}, seats_left: {type: integer, minimum: 0}}}
+    Order: {type: object, required: [id, buyer, event, quantity, total], properties: {id: {type: string}, buyer: {type: string}, event: {type: string}, quantity: {type: integer, minimum: 1, maximum: 4}, total: {type: integer, minimum: 1}}}

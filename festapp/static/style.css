@@ -1,0 +1,4 @@
+body { font-family: system-ui, sans-serif; margin: 2rem; }
+main { max-width: 34rem; }
+button { font-size: 1rem; padding: 0.4rem 1rem; }
+input { width: 4rem; }
