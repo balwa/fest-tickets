@@ -30,4 +30,5 @@ def booking_fee(amount):
 def split_price(total):
     """Return (club share, platform share). The two always add up to total."""
     club = total * CLUB_PERCENT // 100
-    return club, total - club
+    platform = total * (100 - CLUB_PERCENT) // 100
+    return club, platform

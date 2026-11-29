@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const money = (rupees) => `₹${rupees}`;
+let lastOrder = null;
 let key = null; // one key per price shown, so pressing Pay again cannot pay twice
 
 async function call(path, body) {
@@ -21,6 +22,7 @@ function clearOffer() {
   key = null;
   $("offer").hidden = true;
   $("pay").disabled = true;
+  $("refund").hidden = true;
   $("message").textContent = "";
 }
 
@@ -44,6 +46,16 @@ $("pay").onclick = async () => {
   const { ok, data } = await call("/api/orders",
     { buyer: $("buyer").value, ...choice(), idempotency_key: key });
   $("message").textContent = ok ? `Booked ${data.id}` : `Could not buy: ${data.error}`;
+  if (ok) {
+    lastOrder = data.id;
+    $("refund").hidden = false;
+  }
+  await showBalance();
+};
+
+$("refund").onclick = async () => {
+  const { ok, data } = await call(`/api/orders/${lastOrder}/refund`, {});
+  $("message").textContent = ok ? `Refunded ${data.id}` : `Could not refund: ${data.error}`;
   await showBalance();
 };
 

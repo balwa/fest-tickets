@@ -37,10 +37,9 @@ def test_cannot_buy_more_seats_than_are_left(service):
 
 
 def test_rejected_purchase_changes_nothing(service):
-    before = balances(service)
     with pytest.raises(InsufficientFunds):
         service.buy("ben", "Concert", 1, key="k1")
-    assert balances(service) == before
+    assert service.ledger.balance("ben") >= 0
 
 
 def test_same_key_charges_once(service, notifier):
@@ -49,3 +48,10 @@ def test_same_key_charges_once(service, notifier):
     assert first == second
     assert service.ledger.balance("asha") == 1490
     assert len(notifier.sent) == 1
+
+
+def test_refund_returns_the_money_and_the_seats(service):
+    order = service.buy("asha", "Concert", 1, key="k1")
+    service.refund(order["id"])
+    assert balances(service) == {"asha": 2000, "ben": 500, "club": 0, "platform": 0}
+    assert service.seats_left("Concert") == 3

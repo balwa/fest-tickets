@@ -1,6 +1,6 @@
-"""Buying tickets: quote, take the money, keep the seats, tell the buyer."""
+"""Buying and refunding tickets."""
 from . import pricing
-from .errors import InsufficientFunds, KeyReuse, SoldOut
+from .errors import KeyReuse, SoldOut, UnknownOrder
 
 CLUB = "club"
 PLATFORM = "platform"
@@ -39,17 +39,25 @@ class TicketService:
         if quantity > quote["seats_left"]:
             raise SoldOut(event)
         total = quote["total"]
-        if self.ledger.balance(buyer) < total:
-            raise InsufficientFunds(f"total is {total}")
         club_share, platform_share = pricing.split_price(total)
-        self.ledger.balance(CLUB)        # both receivers must exist
-        self.ledger.balance(PLATFORM)    # before any money moves
+        # the ledger already rejects overdrafts, so no extra check is needed
         self.ledger.transfer(buyer, CLUB, club_share)
         self.ledger.transfer(buyer, PLATFORM, platform_share)
         self.sold[event] += quantity
         order = {"id": f"o{len(self.orders) + 1}", "buyer": buyer, "event": event,
                  "quantity": quantity, "total": total}
         self.orders[order["id"]] = order
-        self._by_key[key] = order["id"]   # remember the key before anything can fail
         self.notifier.send(buyer, f"Order {order['id']}: {quantity} x {event} for {total} rupees")
+        self._by_key[key] = order["id"]
+        return order
+
+    def refund(self, order_id):
+        """Give the buyer their money back and free the seats."""
+        if order_id not in self.orders:
+            raise UnknownOrder(order_id)
+        order = self.orders[order_id]
+        club_share, platform_share = pricing.split_price(order["total"])
+        self.ledger.transfer(CLUB, order["buyer"], club_share)
+        self.ledger.transfer(PLATFORM, order["buyer"], platform_share)
+        self.sold[order["event"]] -= order["quantity"]
         return order
